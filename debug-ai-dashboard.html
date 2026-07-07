@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug AI Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .debug-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .debug-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .debug-button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .ai-dashboard {
+            margin-top: 20px;
+        }
+        .ai-insights-container {
+            margin: 20px 0;
+        }
+        .ai-recommendations-container {
+            margin: 20px 0;
+        }
+        .recommendation-card {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f9f9f9;
+        }
+        .recommendation-card.critical {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+        .recommendation-card.high {
+            border-color: #fd7e14;
+            background: #fff3cd;
+        }
+        .recommendation-card.medium {
+            border-color: #ffc107;
+            background: #fff3cd;
+        }
+        .priority-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .priority-badge.critical {
+            background: #dc3545;
+            color: white;
+        }
+        .priority-badge.high {
+            background: #fd7e14;
+            color: white;
+        }
+        .priority-badge.medium {
+            background: #ffc107;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug AI Dashboard</h1>
+        
+        <div class="debug-section">
+            <h3>Debug Controls</h3>
+            <button class="debug-button" onclick="testAIDashboard()">Test AI Dashboard</button>
+            <button class="debug-button" onclick="testRecommendations()">Test Recommendations</button>
+            <button class="debug-button" onclick="checkElements()">Check DOM Elements</button>
+            <button class="debug-button" onclick="clearResults()">Clear Results</button>
+            <div id="debugResult" class="result"></div>
+        </div>
+        
+        <div class="debug-section">
+            <h3>AI Dashboard Preview</h3>
+            <div id="ai-dashboard" class="ai-dashboard">
+                <div id="ai-insights" class="ai-insights-container">
+                    <h3>AI Insights</h3>
+                    <div id="ai-insights-content"></div>
+                </div>
+                <div id="ai-recommendations" class="ai-recommendations-container">
+                    <h3>AI Recommendations</h3>
+                    <div id="ai-recommendations-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/api-service.js"></script>
+    <script src="./js/ai-dashboard.js"></script>
+    <script>
+        let aiDashboard = null;
+
+        function showResult(message, isError = false) {
+            const element = document.getElementById('debugResult');
+            element.textContent = message;
+            element.className = `result ${isError ? 'error' : 'success'}`;
+        }
+
+        function clearResults() {
+            document.getElementById('debugResult').textContent = '';
+            document.getElementById('ai-insights-content').innerHTML = '';
+            document.getElementById('ai-recommendations-content').innerHTML = '';
+        }
+
+        async function testAIDashboard() {
+            try {
+                showResult('Initializing AI Dashboard...');
+                
+                // Create AI Dashboard instance
+                aiDashboard = new AIDashboard();
+                
+                // Initialize
+                await aiDashboard.init();
+                
+                showResult('AI Dashboard initialized successfully!\n\nCheck the AI Dashboard Preview section below to see the results.');
+                
+            } catch (error) {
+                showResult(`AI Dashboard Error: ${error.message}`, true);
+                console.error('AI Dashboard Error:', error);
+            }
+        }
+
+        async function testRecommendations() {
+            try {
+                if (!aiDashboard) {
+                    showResult('Please initialize AI Dashboard first', true);
+                    return;
+                }
+
+                showResult('Testing recommendations...');
+                
+                // Test recommendations directly
+                await aiDashboard.loadRecommendations();
+                
+                showResult(`Recommendations loaded: ${aiDashboard.recommendations.length} items\n\nCheck the AI Dashboard Preview section below.`);
+                
+            } catch (error) {
+                showResult(`Recommendations Error: ${error.message}`, true);
+                console.error('Recommendations Error:', error);
+            }
+        }
+
+        function checkElements() {
+            const insightsElement = document.getElementById('ai-insights');
+            const recommendationsElement = document.getElementById('ai-recommendations');
+            
+            let message = 'DOM Elements Check:\n';
+            message += `AI Insights Element: ${insightsElement ? 'Found' : 'Missing'}\n`;
+            message += `AI Recommendations Element: ${recommendationsElement ? 'Found' : 'Missing'}\n`;
+            
+            if (aiDashboard) {
+                message += `\nAI Dashboard State:\n`;
+                message += `Recommendations Count: ${aiDashboard.recommendations ? aiDashboard.recommendations.length : 'Not loaded'}\n`;
+                message += `Insights: ${aiDashboard.insights ? 'Loaded' : 'Not loaded'}\n`;
+            }
+            
+            showResult(message);
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🔍 Debug AI Dashboard Page Loaded');
+            checkElements();
+        });
+    </script>
+</body>
+</html>

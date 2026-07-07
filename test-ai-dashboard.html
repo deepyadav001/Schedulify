@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Dashboard Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 AI Dashboard Test</h1>
+        
+        <div class="test-section">
+            <h3>Authentication Test</h3>
+            <button class="test-button" onclick="testAuth()">Test Authentication</button>
+            <div id="authResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>API Service Test</h3>
+            <button class="test-button" onclick="testApiService()">Test API Service</button>
+            <div id="apiResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>AI Recommendations Test</h3>
+            <button class="test-button" onclick="testAIRecommendations()">Test AI Recommendations</button>
+            <div id="aiResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>AI Insights Test</h3>
+            <button class="test-button" onclick="testAIInsights()">Test AI Insights</button>
+            <div id="insightsResult" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>Login Test</h3>
+            <button class="test-button" onclick="testLogin()">Test Login</button>
+            <div id="loginResult" class="result"></div>
+        </div>
+    </div>
+
+    <script src="./js/api-service.js"></script>
+    <script src="./js/ai-dashboard.js"></script>
+    <script>
+        function showResult(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${isError ? 'error' : 'success'}`;
+        }
+
+        async function testAuth() {
+            const token = localStorage.getItem('authToken');
+            const currentUser = localStorage.getItem('currentUser');
+            
+            let message = 'Authentication Status:\n';
+            message += `Token: ${token ? 'Present' : 'Missing'}\n`;
+            message += `User: ${currentUser ? 'Present' : 'Missing'}\n`;
+            
+            if (currentUser) {
+                try {
+                    const user = JSON.parse(currentUser);
+                    message += `User Role: ${user.role}\n`;
+                    message += `User Name: ${user.name}\n`;
+                } catch (e) {
+                    message += `User Data Error: ${e.message}\n`;
+                }
+            }
+            
+            showResult('authResult', message, !token || !currentUser);
+        }
+
+        async function testApiService() {
+            try {
+                if (!window.apiService) {
+                    showResult('apiResult', 'API Service not available', true);
+                    return;
+                }
+                
+                const response = await window.apiService.request('/health');
+                showResult('apiResult', `API Service working!\nResponse: ${JSON.stringify(response, null, 2)}`);
+            } catch (error) {
+                showResult('apiResult', `API Service error: ${error.message}`, true);
+            }
+        }
+
+        async function testAIRecommendations() {
+            try {
+                if (!window.apiService) {
+                    showResult('aiResult', 'API Service not available', true);
+                    return;
+                }
+                
+                const response = await window.apiService.request('/ai/recommendations');
+                showResult('aiResult', `AI Recommendations working!\nResponse: ${JSON.stringify(response, null, 2)}`);
+            } catch (error) {
+                showResult('aiResult', `AI Recommendations error: ${error.message}`, true);
+            }
+        }
+
+        async function testAIInsights() {
+            try {
+                if (!window.apiService) {
+                    showResult('insightsResult', 'API Service not available', true);
+                    return;
+                }
+                
+                const response = await window.apiService.request('/ai/analyze-schedule');
+                showResult('insightsResult', `AI Insights working!\nResponse: ${JSON.stringify(response, null, 2)}`);
+            } catch (error) {
+                showResult('insightsResult', `AI Insights error: ${error.message}`, true);
+            }
+        }
+
+        async function testLogin() {
+            try {
+                if (!window.apiService) {
+                    showResult('loginResult', 'API Service not available', true);
+                    return;
+                }
+                
+                const response = await window.apiService.login('admin@university.edu', 'admin123');
+                showResult('loginResult', `Login successful!\nResponse: ${JSON.stringify(response, null, 2)}`);
+            } catch (error) {
+                showResult('loginResult', `Login error: ${error.message}`, true);
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🧪 AI Dashboard Test Page Loaded');
+            testAuth();
+        });
+    </script>
+</body>
+</html>

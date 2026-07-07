@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct AI Dashboard Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .ai-dashboard {
+            margin-top: 20px;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        .ai-insights-container {
+            margin: 20px 0;
+        }
+        .ai-recommendations-container {
+            margin: 20px 0;
+        }
+        .recommendation-card {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f9f9f9;
+        }
+        .recommendation-card.critical {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+        .recommendation-card.high {
+            border-color: #fd7e14;
+            background: #fff3cd;
+        }
+        .recommendation-card.medium {
+            border-color: #ffc107;
+            background: #fff3cd;
+        }
+        .priority-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .priority-badge.critical {
+            background: #dc3545;
+            color: white;
+        }
+        .priority-badge.high {
+            background: #fd7e14;
+            color: white;
+        }
+        .priority-badge.medium {
+            background: #ffc107;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Direct AI Dashboard Test</h1>
+        
+        <button class="test-button" onclick="testAI()">Test AI Dashboard</button>
+        <button class="test-button" onclick="showRecommendations()">Show Recommendations</button>
+        <button class="test-button" onclick="clearTest()">Clear</button>
+        
+        <div class="ai-dashboard">
+            <h3>AI Dashboard Preview</h3>
+            
+            <div class="ai-insights-container">
+                <h3>📊 AI Insights</h3>
+                <div id="ai-insights" class="ai-insights-grid">
+                    <div class="loading">Loading AI insights...</div>
+                </div>
+            </div>
+            
+            <div class="ai-recommendations-container">
+                <h3>💡 AI Recommendations</h3>
+                <div id="ai-recommendations" class="ai-recommendations-container">
+                    <div class="loading">Loading AI recommendations...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/api-service.js"></script>
+    <script src="./js/ai-dashboard.js"></script>
+    <script>
+        let aiDashboard = null;
+
+        function clearTest() {
+            document.getElementById('ai-insights').innerHTML = '<div class="loading">Loading AI insights...</div>';
+            document.getElementById('ai-recommendations').innerHTML = '<div class="loading">Loading AI recommendations...</div>';
+        }
+
+        async function testAI() {
+            try {
+                console.log('🧪 Testing AI Dashboard...');
+                
+                // Create AI Dashboard instance
+                aiDashboard = new AIDashboard();
+                
+                // Initialize
+                await aiDashboard.init();
+                
+                console.log('✅ AI Dashboard test completed!');
+                console.log('📊 Recommendations:', aiDashboard.recommendations);
+                
+            } catch (error) {
+                console.error('❌ AI Dashboard Error:', error);
+            }
+        }
+
+        function showRecommendations() {
+            if (!aiDashboard) {
+                console.log('❌ AI Dashboard not initialized. Click "Test AI Dashboard" first.');
+                return;
+            }
+            
+            console.log('🎨 Manually rendering recommendations...');
+            aiDashboard.renderRecommendations();
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🧪 Direct AI Test Page Loaded');
+        });
+    </script>
+</body>
+</html>

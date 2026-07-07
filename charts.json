@@ -1,0 +1,25 @@
+{
+  "timetableStats": {
+    "totalClasses": 45,
+    "scheduledClasses": 42,
+    "pendingApproval": 3,
+    "conflicts": 2
+  },
+  "facultyWorkload": {
+    "totalFaculty": 15,
+    "averageHours": 28,
+    "overloaded": 3,
+    "underloaded": 2
+  },
+  "classroomUtilization": {
+    "totalClassrooms": 12,
+    "averageUtilization": 78,
+    "mostUsed": "CR101",
+    "leastUsed": "CR205"
+  },
+  "studentAttendance": {
+    "averageAttendance": 85,
+    "topPerformingBatch": "CS-2023",
+    "attendanceTrend": "increasing"
+  }
+}

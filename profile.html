@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Profile</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .profile-container {
+      max-width: 720px;
+      margin: 40px auto;
+      background: var(--background-color);
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(64,120,192,0.18);
+      padding: 24px 28px;
+    }
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .avatar {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: #cfe0ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #2b4b7e;
+    }
+    .profile-row { margin: 10px 0; }
+    .muted { color: #6d829f; }
+    .actions { margin-top: 18px; display: flex; gap: 12px; }
+    .actions button {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      background: #4078c0;
+      color: #fff;
+      font-weight: 600;
+    }
+    #dashboardBtn { background: rgb(26, 189, 26); }
+  </style>
+</head>
+<body>
+  <button id="theme-toggle" aria-label="Toggle dark mode" style="position:fixed; top:18px; right:28px; padding:8px 16px; border-radius:20px; border:none; background:#edf3fd; box-shadow:0 2px 7px rgba(64,120,192,0.07); font-weight:bold; cursor:pointer;">🌙 Dark Mode</button>
+  <div class="profile-container">
+    <div class="profile-header">
+      <div class="avatar" id="avatar">U</div>
+      <div>
+        <div id="name" style="font-size:1.3rem; font-weight:700; color: var(--primary-color);">User</div>
+        <div id="role" class="muted">Role</div>
+      </div>
+    </div>
+    <div class="profile-row"><strong>User ID:</strong> <span id="userId">-</span></div>
+    <div class="profile-row"><strong>Email:</strong> <span id="email">-</span></div>
+    <div class="profile-row"><strong>Status:</strong> <span id="status">Online</span></div>
+    <div class="actions">
+      <button id="dashboardBtn">Return to Dashboard</button>
+      <button id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <script src="./theme-switcher.js"></script>
+  <script>
+    // Load theme
+    (function(){
+      const key = 'websiteTheme';
+      const stored = localStorage.getItem(key);
+      if (stored) document.body.className = stored;
+      window.addEventListener('storage', (e) => {
+        if (e.key === key) document.body.className = e.newValue || 'light-theme';
+      });
+    })();
+
+    // Load current user from localStorage
+    const raw = localStorage.getItem('currentUser');
+    const user = raw ? JSON.parse(raw) : null;
+    if (!user) {
+      alert('You are not logged in. Redirecting to login...');
+      window.location.href = './login.html';
+    } else {
+      const name = user.name || user.id || 'User';
+      const role = user.role || 'user';
+      document.getElementById('name').textContent = name;
+      document.getElementById('role').textContent = role.charAt(0).toUpperCase() + role.slice(1);
+      document.getElementById('userId').textContent = user.id || '-';
+      document.getElementById('email').textContent = user.email || `${user.id || 'user'}@example.com`;
+      document.getElementById('avatar').textContent = (name[0] || 'U').toUpperCase();
+    }
+
+    // Dashboard button returns to main page
+    document.getElementById('dashboardBtn').addEventListener('click', () => {
+      window.location.href = './index.html';
+    });
+
+    // Logout clears user data
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('currentUser');
+      window.location.href = './login.html';
+    });
+  </script>
+</body>
+</html>

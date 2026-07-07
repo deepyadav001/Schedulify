@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Interactive Sidebar Module</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./sidebar.css" />
+</head>
+<body>
+
+  <div id="app">
+    <aside class="sidebar closed" id="sidebar" aria-label="Main Sidebar Navigation">
+      <h3>Management</h3>
+      <button id="profileBtn" type="button"><span>Profile</span></button>
+      <button type="button"><span>Classrooms</span></button>
+      <button type="button"><span>Batches</span></button>
+      <button type="button"><span>Subjects</span></button>
+      <button type="button"><span>Faculties</span></button>
+      <button type="button"><span>Leaves</span></button>
+      <button type="button"><span>Fixed Slots</span></button>
+
+    </aside>
+
+    <div class="overlay" id="overlay"></div>
+
+    <main class="content" tabindex="0">
+    </main>
+  </div>
+
+  <div id="hamburgerBtn" role="button" aria-label="Toggle menu" aria-expanded="false" tabindex="0">
+    <span></span><span></span><span></span>
+  </div>
+
+<script src="./sidebar.js"></script>
+<script>
+    // Sync theme with parent using localStorage and storage events
+    (function syncTheme() {
+      const themeKey = 'websiteTheme';
+      const storedTheme = localStorage.getItem(themeKey);
+      if (storedTheme) {
+        document.body.className = storedTheme;
+      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === themeKey) {
+          document.body.className = e.newValue || 'light-theme';
+        }
+      });
+    })();
+
+    const sidebar = document.getElementById('sidebar');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const overlay = document.getElementById('overlay');
+    const mainContent = document.querySelector('main.content');
+    const profileBtn = document.getElementById('profileBtn');
+
+    function openSidebar() {
+      sidebar.classList.remove('closed');
+      sidebar.classList.add('open', 'expanded');
+      hamburgerBtn.classList.add('active');
+      hamburgerBtn.setAttribute('aria-expanded', 'true');
+      overlay.classList.add('active');
+      // Prevent body scroll
+      document.body.style.overflow = 'hidden';
+      // Focus sidebar for accessibility
+      sidebar.focus();
+    }
+
+    function closeSidebar() {
+      sidebar.classList.add('closed');
+      sidebar.classList.remove('open', 'expanded');
+      hamburgerBtn.classList.remove('active');
+      hamburgerBtn.setAttribute('aria-expanded', 'false');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+      mainContent.focus();
+    }
+
+    hamburgerBtn.addEventListener('click', () => {
+      if(sidebar.classList.contains('open')){
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+      // Notify parent window about sidebar toggle
+      window.parent.postMessage({
+        source: 'sidebar',
+        action: 'toggleSidebar'
+      }, '*');
+    });
+
+    overlay.addEventListener('click', closeSidebar);
+
+    // Close sidebar on Escape key
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && sidebar.classList.contains('open')){
+        closeSidebar();
+      }
+    });
+
+    // Profile button: request parent to switch to profile tab
+    profileBtn.addEventListener('click', () => {
+      window.parent.postMessage({ source: 'sidebar', action: 'switchTab', target: 'profile' }, '*');
+    });
+
+    // Add event listeners for all sidebar buttons
+    const sidebarButtons = document.querySelectorAll('aside button');
+    sidebarButtons.forEach(button => {
+      if (button.id !== 'profileBtn') {
+        button.addEventListener('click', () => {
+          const buttonText = button.querySelector('span').textContent.toLowerCase();
+          let targetTab = '';
+          
+          // Map button text to tab targets
+          switch(buttonText) {
+            case 'classrooms':
+              targetTab = 'classrooms';
+              break;
+            case 'batches':
+              targetTab = 'batches';
+              break;
+            case 'subjects':
+              targetTab = 'subjects';
+              break;
+            case 'faculties':
+              targetTab = 'faculties';
+              break;
+            case 'leaves':
+              targetTab = 'leaves';
+              break;
+            case 'fixed slots':
+              targetTab = 'fixedSlots';
+              break;
+            default:
+              targetTab = 'dashboard';
+          }
+          
+          window.parent.postMessage({ source: 'sidebar', action: 'switchTab', target: targetTab }, '*');
+        });
+      }
+    });
+</script>
+</body>
+</html>

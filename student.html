@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Portal - Timetable Scheduler</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./sidebar.css" />
+  <link rel="stylesheet" href="./chatbot.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <style>
+    /* Student page overrides to match index.html hamburger behavior */
+    main.content { margin-left: 60px; transition: margin-left 0.3s ease; }
+    body.sidebar-expanded main.content { margin-left: 300px; }
+    /* Ensure hamburger button is visible on desktop here */
+    #hamburgerBtn { display: flex; }
+    #backToDashboardBtn {
+    background-color: #29d792;
+    border-radius: 18px;
+    border: none;
+    cursor: pointer;
+    color: white;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin: 0 4px;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color 0.2s;
+    padding: 6px 12px;
+    margin-right: 10px;
+    }
+    #backToDashboardBtn:hover {
+    background-color: #22b67a;
+    border-radius: 18px;
+    }
+    #logoutBtn {
+    background-color: #e25e3c;
+    border-radius: 18px;
+    border: none;
+    cursor: pointer;
+    color: white;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin: 0 4px;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color 0.2s;
+    padding: 6px 12px;
+    margin-right: 10px;
+    }
+    #logoutBtn:hover {
+    background-color: #c84a2f;
+    border-radius: 18px;
+    border: none;
+    cursor: pointer;
+    color: white;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin: 0 4px;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background-color 0.2s;
+    padding: 6px 12px;
+    }
+  </style>
+</head>
+<body class="light-theme">
+  <button id="theme-toggle" aria-label="Toggle dark mode" style="position:fixed; top:18px; right:28px; padding:8px 16px; border-radius:20px; border:none; background:#edf3fd; box-shadow:0 2px 7px rgba(64,120,192,0.07); font-weight:bold; cursor:pointer;">
+    🌙 Dark Mode
+  </button>
+
+  <!-- Sidebar -->
+  <aside class="sidebar closed" id="sidebar" aria-label="Main Sidebar Navigation">
+    <h3>Management</h3>
+    <button id="profileBtn" type="button"><span>Profile</span></button>
+    <button id="aiDashboardBtn" type="button"><span>🧠 AI Dashboard</span></button>
+    <button type="button"><span>Classrooms</span></button>
+    <button type="button"><span>Batches</span></button>
+    <button type="button"><span>Subjects</span></button>
+    <button type="button"><span>Faculties</span></button>
+    <button type="button"><span>Leaves</span></button>
+    <button type="button"><span>Fixed Slots</span></button>
+  </aside>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Hamburger Menu Button -->
+  <div id="hamburgerBtn" role="button" aria-label="Toggle menu" aria-expanded="false" tabindex="0">
+    <span></span><span></span><span></span>
+  </div>
+
+  <section id="app">
+    <div class="container">
+      <header>
+        <div class="branding"><img src="./image (2).png" alt="Timetable Scheduler" class="image"></div>
+        <nav>
+          <button class="tab-btn active" data-target="dashboard">Dashboard</button>
+          <button class="tab-btn" data-target="timetables">Timetables</button>
+          <button class="tab-btn" data-target="reports">Reports</button>
+        </nav>
+      </header>
+
+      <main class="content" role="main" aria-label="Main Student Portal Content">
+        <section id="dashboard" class="active tab-section">
+          <h3>My Dashboard</h3>
+          <div class="widgets">
+            <div class="widget">
+              <h3>Attendance Summary</h3>
+              <canvas id="attendanceChart" width="250" height="120"></canvas>
+            </div>
+            <div class="widget">
+              <h3>Next Class</h3>
+              <p>Physics - Prof. Gupta</p>
+              <small>Room CR105, 10:00 AM</small>
+            </div>
+          </div>
+        </section>
+
+        <section id="timetables" class="tab-section">
+          <h3>My Timetables</h3>
+          <div class="filter-row">
+            <select id="batchFilter" aria-label="Filter by Batch" title="Filter by Batch">
+              <option value="">Filter by Batch</option>
+              <option>Batch A</option>
+              <option>Batch B</option>
+              <option>Batch C</option>
+            </select>
+            <select id="facultyFilter" aria-label="Filter by Faculty" title="Filter by Faculty">
+              <option value="">Filter by Faculty</option>
+              <option>Dr. Sharma</option>
+              <option>Prof. Gupta</option>
+              <option>Ms. Patel</option>
+            </select>
+          </div>
+          <table class="timetable-table" id="timetableTable">
+            <thead>
+              <tr>
+                <th>Batch</th>
+                <th>Subject</th>
+                <th>Faculty</th>
+                <th>Classroom</th>
+                <th>Days/Week</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="timetableBody">
+              </tbody>
+          </table>
+          <div id="noTimetableMessage" class="empty-state">
+            No timetables match the filter criteria.
+          </div>
+        </section>
+
+        <section id="reports" class="tab-section">
+          <h3>My Reports</h3>
+          <div class="report-filters">
+            <select id="reportBatchFilter" aria-label="Report filter by Batch" title="Report filter by Batch">
+              <option value="">Filter by Batch</option>
+              <option>Batch A</option>
+              <option>Batch B</option>
+              <option>Batch C</option>
+            </select>
+            <select id="reportFacultyFilter" aria-label="Report filter by Faculty" title="Report filter by Faculty">
+              <option value="">Filter by Faculty</option>
+              <option>Dr. Sharma</option>
+              <option>Prof. Gupta</option>
+              <option>Ms. Patel</option>
+            </select>
+            <input type="date" id="reportDateStart" aria-label="Report start date" title="Report start date" />
+            <input type="date" id="reportDateEnd" aria-label="Report end date" title="Report end date" />
+          </div>
+          <table class="report-table" id="reportTable">
+            <thead>
+              <tr>
+                <th>Batch</th>
+                <th>Subject</th>
+                <th>Faculty</th>
+                <th>Classroom</th>
+                <th>Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody">
+              </tbody>
+          </table>
+          <div id="noReportMessage" class="empty-state">
+            No report data found for selected filters.
+          </div>
+        </section>
+
+        <section id="profile" class="tab-section">
+          <h3>Student Profile</h3>
+          <div class="profile-container">
+            <div class="avatar" id="avatar"></div>
+            <div class="profile-details">
+              <div class="profile-row"><strong>Name:</strong> <span id="userName">-</span></div>
+              <div class="profile-row"><strong>Role:</strong> <span id="userRole">-</span></div>
+              <div class="profile-row"><strong>User ID:</strong> <span id="userId">-</span></div>
+              <div class="profile-row"><strong>Email:</strong> <span id="email">-</span></div>
+              <div class="profile-row"><strong>Status:</strong> <span id="status">Online</span></div>
+              <div class="actions">
+                <button id="backToDashboardBtn">Back to Dashboard</button>
+                <button id="logoutBtn">Log out</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="ai-dashboard" class="tab-section">
+          <h3>🧠 AI Dashboard</h3>
+          <div class="widgets">
+            <div class="widget">
+              <div class="ai-dashboard-header">
+                <h4>AI-Powered Timetable Management</h4>
+                <div class="ai-actions">
+                  <button class="btn btn-primary" onclick="aiDashboard.generateOptimalTimetable()">
+                    <i class="icon-ai">🤖</i> Generate Optimal Timetable
+                  </button>
+                  <button class="btn btn-secondary" onclick="aiDashboard.autoResolveConflicts()">
+                    <i class="icon-resolve">⚡</i> Auto-Resolve Conflicts
+                  </button>
+                  <button class="btn btn-success" onclick="aiDashboard.autoOptimize()">
+                    <i class="icon-optimize">🎯</i> Auto-Optimize
+                  </button>
+                  <button class="btn btn-warning" onclick="testRecommendations()">
+                    🧪 Test Recommendations
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <div class="widget">
+              <h4>📊 AI Insights</h4>
+              <div id="ai-insights" class="ai-insights-container">
+                <div class="loading-placeholder">Loading AI insights...</div>
+              </div>
+            </div>
+            
+            <div class="widget">
+              <h4>💡 AI Recommendations</h4>
+              <div id="ai-recommendations" class="ai-recommendations-container">
+                <div class="loading-placeholder">Loading AI recommendations...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="classrooms" class="tab-section">
+          <h3>Available Classrooms</h3>
+          <div class="filter-row">
+            <select id="classroomTypeFilter" aria-label="Filter by Type" title="Filter by Type">
+              <option value="">Filter by Type</option>
+              <option value="lecture">Lecture Hall</option>
+              <option value="lab">Laboratory</option>
+              <option value="seminar">Seminar Room</option>
+            </select>
+            <select id="classroomStatusFilter" aria-label="Filter by Status" title="Filter by Status">
+              <option value="">Filter by Status</option>
+              <option value="available">Available</option>
+              <option value="in-use">In Use</option>
+            </select>
+          </div>
+          <table class="timetable-table" id="classroomTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Capacity</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Next Available</th>
+              </tr>
+            </thead>
+            <tbody id="classroomBody">
+              <tr>
+                <td>CR101</td>
+                <td>50</td>
+                <td>Lecture Hall</td>
+                <td><span class="status-label status-approved">Available</span></td>
+                <td>Now</td>
+              </tr>
+              <tr>
+                <td>CR102</td>
+                <td>30</td>
+                <td>Laboratory</td>
+                <td><span class="status-label status-pending">In Use</span></td>
+                <td>2:00 PM</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="batches" class="tab-section">
+          <h3>My Batch Information</h3>
+          <div class="widgets">
+            <div class="widget">
+              <h4>Batch Details</h4>
+              <div class="profile-row"><strong>Batch Name:</strong> <span>Batch A</span></div>
+              <div class="profile-row"><strong>Year:</strong> <span>2024</span></div>
+              <div class="profile-row"><strong>Department:</strong> <span>Computer Science</span></div>
+              <div class="profile-row"><strong>Total Students:</strong> <span>45</span></div>
+              <div class="profile-row"><strong>Class Representative:</strong> <span>John Doe</span></div>
+            </div>
+          </div>
+          <h4>Batch Schedule</h4>
+          <table class="timetable-table" id="batchScheduleTable">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Monday</th>
+                <th>Tuesday</th>
+                <th>Wednesday</th>
+                <th>Thursday</th>
+                <th>Friday</th>
+              </tr>
+            </thead>
+            <tbody id="batchScheduleBody">
+              <tr>
+                <td>9:00-10:00</td>
+                <td>Math - CR101</td>
+                <td>Physics - CR102</td>
+                <td>Math - CR101</td>
+                <td>Chemistry - CR103</td>
+                <td>Math - CR101</td>
+              </tr>
+              <tr>
+                <td>10:00-11:00</td>
+                <td>Physics - CR102</td>
+                <td>Math - CR101</td>
+                <td>Physics - CR102</td>
+                <td>Math - CR101</td>
+                <td>Physics - CR102</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="subjects" class="tab-section">
+          <h3>My Subjects</h3>
+          <div class="filter-row">
+            <select id="subjectDepartmentFilter" aria-label="Filter by Department" title="Filter by Department">
+              <option value="">Filter by Department</option>
+              <option value="computer">Computer Science</option>
+              <option value="electrical">Electrical Engineering</option>
+              <option value="mechanical">Mechanical Engineering</option>
+            </select>
+          </div>
+          <table class="timetable-table" id="subjectTable">
+            <thead>
+              <tr>
+                <th>Subject Name</th>
+                <th>Code</th>
+                <th>Credits</th>
+                <th>Faculty</th>
+                <th>Classroom</th>
+                <th>Schedule</th>
+              </tr>
+            </thead>
+            <tbody id="subjectBody">
+              <tr>
+                <td>Mathematics</td>
+                <td>MATH101</td>
+                <td>4</td>
+                <td>Dr. Sharma</td>
+                <td>CR101</td>
+                <td>Mon, Wed, Fri</td>
+              </tr>
+              <tr>
+                <td>Physics</td>
+                <td>PHY101</td>
+                <td>3</td>
+                <td>Prof. Gupta</td>
+                <td>CR102</td>
+                <td>Tue, Thu</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="faculties" class="tab-section">
+          <h3>Faculty Directory</h3>
+          <div class="filter-row">
+            <select id="facultyDepartmentFilter" aria-label="Filter by Department" title="Filter by Department">
+              <option value="">Filter by Department</option>
+              <option value="computer">Computer Science</option>
+              <option value="electrical">Electrical Engineering</option>
+              <option value="mechanical">Mechanical Engineering</option>
+            </select>
+          </div>
+          <table class="timetable-table" id="facultyTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Office Hours</th>
+                <th>Contact</th>
+              </tr>
+            </thead>
+            <tbody id="facultyBody">
+              <tr>
+                <td>Dr. Sharma</td>
+                <td>Computer Science</td>
+                <td>Professor</td>
+                <td>Mon-Fri 10:00-12:00</td>
+                <td>sharma@university.edu</td>
+              </tr>
+              <tr>
+                <td>Prof. Gupta</td>
+                <td>Computer Science</td>
+                <td>Associate Professor</td>
+                <td>Tue, Thu 2:00-4:00</td>
+                <td>gupta@university.edu</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="leaves" class="tab-section">
+          <h3>Leave Applications</h3>
+          <div class="widgets">
+            <div class="widget">
+              <h4>Apply for Leave</h4>
+              <form id="studentLeaveForm">
+                <input type="date" id="studentLeaveStartDate" required title="Select start date">
+                <input type="date" id="studentLeaveEndDate" required title="Select end date">
+                <select id="studentLeaveType" required title="Select leave type">
+                  <option value="">Select Leave Type</option>
+                  <option value="sick">Sick Leave</option>
+                  <option value="personal">Personal Leave</option>
+                  <option value="emergency">Emergency Leave</option>
+                </select>
+                <textarea id="studentLeaveReason" placeholder="Reason for leave" rows="3"></textarea>
+                <button type="submit" class="submit-btn">Apply Leave</button>
+              </form>
+            </div>
+          </div>
+          <table class="timetable-table" id="studentLeaveTable">
+            <thead>
+              <tr>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="studentLeaveBody">
+              <tr>
+                <td>2024-01-15</td>
+                <td>2024-01-16</td>
+                <td>Sick Leave</td>
+                <td><span class="status-label status-approved">Approved</span></td>
+                <td>Fever</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="fixedSlots" class="tab-section">
+          <h3>Fixed Time Slots</h3>
+          <div class="widgets">
+            <div class="widget">
+              <h4>Weekly Schedule</h4>
+              <p>View your fixed class timings and important events.</p>
+            </div>
+          </div>
+          <table class="timetable-table" id="fixedSlotTable">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Start Time</th>
+                <th>End Time</th>
+                <th>Subject</th>
+                <th>Faculty</th>
+                <th>Classroom</th>
+              </tr>
+            </thead>
+            <tbody id="fixedSlotBody">
+              <tr>
+                <td>Monday</td>
+                <td>09:00</td>
+                <td>10:00</td>
+                <td>Mathematics</td>
+                <td>Dr. Sharma</td>
+                <td>CR101</td>
+              </tr>
+              <tr>
+                <td>Tuesday</td>
+                <td>10:00</td>
+                <td>11:00</td>
+                <td>Physics</td>
+                <td>Prof. Gupta</td>
+                <td>CR102</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <script src="./theme-switcher.js"></script>
+  
+  <script>
+    // Tab logic
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabSections = document.querySelectorAll('main section');
+
+    function activateTab(id) {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      tabSections.forEach(sec => sec.classList.remove('active'));
+      const targetSection = document.getElementById(id);
+      if (targetSection) targetSection.classList.add('active');
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activateTab(btn.dataset.target);
+        btn.classList.add('active');
+      });
+    });
+
+    // Student App logic
+    document.addEventListener('DOMContentLoaded', () => {
+      // Dummy data for student view
+      const studentTimetable = [
+        { batch: 'Batch A', subject: 'Math', faculty: 'Dr. Sharma', classroom: 'CR101', classesPerWeek: 3 },
+        { batch: 'Batch A', subject: 'Physics', faculty: 'Prof. Gupta', classroom: 'CR102', classesPerWeek: 4 },
+        { batch: 'Batch A', subject: 'Chemistry', faculty: 'Ms. Patel', classroom: 'CR103', classesPerWeek: 2 },
+      ];
+
+      // Load attendance data from localStorage, or use dummy data
+      const attendanceKey = 'studentAttendance';
+      let attendanceData = JSON.parse(localStorage.getItem(attendanceKey)) || {
+        attended: 15,
+        total: 20
+      };
+
+      const timetableBody = document.getElementById('timetableBody');
+      const attendanceChartCtx = document.getElementById('attendanceChart').getContext('2d');
+      const reportBody = document.getElementById('reportBody');
+      const noTimetableMessage = document.getElementById('noTimetableMessage');
+      const noReportMessage = document.getElementById('noReportMessage');
+      const filterElements = {
+        batch: document.getElementById('batchFilter'),
+        faculty: document.getElementById('facultyFilter'),
+        reportBatch: document.getElementById('reportBatchFilter'),
+        reportFaculty: document.getElementById('reportFacultyFilter'),
+        reportDateStart: document.getElementById('reportDateStart'),
+        reportDateEnd: document.getElementById('reportDateEnd')
+      };
+
+      let attendanceChart = null;
+
+      function renderTimetables() {
+        const batchFilterValue = filterElements.batch.value;
+        const facultyFilterValue = filterElements.faculty.value;
+
+        timetableBody.innerHTML = '';
+        const filtered = studentTimetable.filter(item => {
+          const batchMatch = batchFilterValue === '' || item.batch === batchFilterValue;
+          const facultyMatch = facultyFilterValue === '' || item.faculty === facultyFilterValue;
+          return batchMatch && facultyMatch;
+        });
+
+        if (filtered.length === 0) {
+          noTimetableMessage.style.display = 'block';
+        } else {
+          noTimetableMessage.style.display = 'none';
+          filtered.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${item.batch}</td>
+              <td>${item.subject}</td>
+              <td>${item.faculty}</td>
+              <td>${item.classroom}</td>
+              <td>${item.classesPerWeek}</td>
+              <td>
+                <button class="approval-btn accept mark-attendance-btn" data-index="${index}">Mark Attendance</button>
+              </td>
+            `;
+            timetableBody.appendChild(tr);
+          });
+        }
+      }
+
+      function updateAttendanceChart() {
+        const attended = attendanceData.attended;
+        const total = attendanceData.total;
+        const missed = total - attended;
+
+        if (attendanceChart) {
+          attendanceChart.data.datasets[0].data = [attended, missed];
+          attendanceChart.update();
+        } else {
+          attendanceChart = new Chart(attendanceChartCtx, {
+            type: 'doughnut',
+            data: {
+              labels: ['Attended', 'Missed'],
+              datasets: [{
+                data: [attended, missed],
+                backgroundColor: ['rgb(26, 189, 26)', '#e25e3c'],
+                borderWidth: 0,
+              }]
+            },
+            options: {
+              cutout: '75%',
+              responsive: true,
+              plugins: { legend: { display: false }, tooltip: { enabled: true } },
+              animation: { duration: 300, easing: 'easeOutQuart' }
+            }
+          });
+        }
+      }
+
+      function renderReports() {
+        const reportData = JSON.parse(localStorage.getItem('attendanceReports')) || [];
+        const filtered = reportData.filter(item => {
+          if (filterElements.reportBatch.value && item.batch !== filterElements.reportBatch.value) return false;
+          if (filterElements.reportFaculty.value && item.faculty !== filterElements.reportFaculty.value) return false;
+          const itemDate = new Date(item.date);
+          if (filterElements.reportDateStart.value) {
+            if (itemDate < new Date(filterElements.reportDateStart.value)) return false;
+          }
+          if (filterElements.reportDateEnd.value) {
+            if (itemDate > new Date(filterElements.reportDateEnd.value)) return false;
+          }
+          return true;
+        });
+
+        reportBody.innerHTML = '';
+        if (filtered.length === 0) {
+          noReportMessage.style.display = 'block';
+        } else {
+          noReportMessage.style.display = 'none';
+          filtered.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${item.batch}</td>
+              <td>${item.subject}</td>
+              <td>${item.faculty}</td>
+              <td>${item.classroom}</td>
+              <td>${item.date}</td>
+              <td><span class="status-label status-approved">Present</span></td>
+            `;
+            reportBody.appendChild(tr);
+          });
+        }
+      }
+
+      // Event Listeners
+      filterElements.batch.addEventListener('change', renderTimetables);
+      filterElements.faculty.addEventListener('change', renderTimetables);
+      filterElements.reportBatch.addEventListener('change', renderReports);
+      filterElements.reportFaculty.addEventListener('change', renderReports);
+      filterElements.reportDateStart.addEventListener('change', renderReports);
+      filterElements.reportDateEnd.addEventListener('change', renderReports);
+
+      timetableBody.addEventListener('click', (e) => {
+        if (e.target.classList.contains('mark-attendance-btn')) {
+          const index = e.target.dataset.index;
+          const item = studentTimetable[index];
+
+          // Simulate marking attendance
+          attendanceData.attended += 1;
+          attendanceData.total += 1;
+          localStorage.setItem(attendanceKey, JSON.stringify(attendanceData));
+
+          // Save report entry
+          const reportItem = {
+            batch: item.batch,
+            subject: item.subject,
+            faculty: item.faculty,
+            classroom: item.classroom,
+            date: new Date().toISOString().split('T')[0]
+          };
+          let reports = JSON.parse(localStorage.getItem('attendanceReports')) || [];
+          reports.push(reportItem);
+          localStorage.setItem('attendanceReports', JSON.stringify(reports));
+
+          alert(`Attendance marked for ${item.subject}.`);
+          updateAttendanceChart();
+          renderReports();
+        }
+      });
+
+      // Load user profile data
+      function loadUserProfile() {
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (currentUser) {
+          document.getElementById('userName').textContent = currentUser.name || 'Student User';
+          document.getElementById('userRole').textContent = currentUser.role || 'student';
+          document.getElementById('userId').textContent = currentUser.id || 'student';
+          document.getElementById('email').textContent = currentUser.email || 'student@example.com';
+          
+          // Set avatar initial
+          const avatar = document.getElementById('avatar');
+          const initial = (currentUser.name || 'S').charAt(0).toUpperCase();
+          avatar.textContent = initial;
+        }
+      }
+
+      // Profile button event listeners
+      document.getElementById('backToDashboardBtn').addEventListener('click', () => {
+        activateTab('dashboard');
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('currentUser');
+        alert('Logged out successfully!');
+        window.location.href = './login.html';
+      });
+
+      // Student Leave Form
+      const studentLeaveForm = document.getElementById('studentLeaveForm');
+      if (studentLeaveForm) {
+        studentLeaveForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const startDate = document.getElementById('studentLeaveStartDate').value;
+          const endDate = document.getElementById('studentLeaveEndDate').value;
+          const type = document.getElementById('studentLeaveType').value;
+          const reason = document.getElementById('studentLeaveReason').value;
+          
+          const tbody = document.getElementById('studentLeaveBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${startDate}</td>
+            <td>${endDate}</td>
+            <td>${type.charAt(0).toUpperCase() + type.slice(1)}</td>
+            <td><span class="status-label status-pending">Pending</span></td>
+            <td>${reason}</td>
+          `;
+          tbody.appendChild(row);
+          studentLeaveForm.reset();
+          alert('Leave application submitted successfully!');
+        });
+      }
+
+      // Initial render
+      renderTimetables();
+      updateAttendanceChart();
+      renderReports();
+      loadUserProfile();
+    });
+
+    // Sidebar functionality
+    const sidebar = document.getElementById('sidebar');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const overlay = document.getElementById('overlay');
+    const profileBtn = document.getElementById('profileBtn');
+
+    function openSidebar() {
+      sidebar.classList.remove('closed');
+      sidebar.classList.add('open', 'expanded');
+      hamburgerBtn.classList.add('active');
+      hamburgerBtn.setAttribute('aria-expanded', 'true');
+      overlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      document.body.classList.add('sidebar-expanded');
+      sidebar.focus();
+    }
+
+    function closeSidebar() {
+      sidebar.classList.add('closed');
+      sidebar.classList.remove('open', 'expanded');
+      hamburgerBtn.classList.remove('active');
+      hamburgerBtn.setAttribute('aria-expanded', 'false');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+      document.body.classList.remove('sidebar-expanded');
+    }
+
+    function toggleSidebar() {
+      if (sidebar.classList.contains('open')) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+    }
+
+    hamburgerBtn.addEventListener('click', toggleSidebar);
+    overlay.addEventListener('click', closeSidebar);
+
+    // Close sidebar on Escape key
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+        closeSidebar();
+      }
+    });
+
+    // Auto-open sidebar on desktop
+    window.addEventListener('load', () => {
+      // Keep sidebar closed initially like index.html
+      sidebar.classList.add('closed');
+      document.body.classList.remove('sidebar-expanded');
+    });
+
+    // Profile button: switch to profile tab
+    profileBtn.addEventListener('click', () => {
+      activateTab('profile');
+      closeSidebar();
+    });
+
+    // AI Dashboard button: switch to AI dashboard tab
+    const aiDashboardBtn = document.getElementById('aiDashboardBtn');
+    if (aiDashboardBtn) {
+      aiDashboardBtn.addEventListener('click', () => {
+        activateTab('ai-dashboard');
+        closeSidebar();
+      });
+    }
+
+    // Add event listeners for all sidebar buttons
+    const sidebarButtons = document.querySelectorAll('aside button');
+    sidebarButtons.forEach(button => {
+      if (button.id !== 'profileBtn') {
+        button.addEventListener('click', () => {
+          const buttonText = button.querySelector('span').textContent.toLowerCase();
+          let targetTab = '';
+          
+          // Map button text to tab targets
+          switch(buttonText) {
+            case 'classrooms':
+              targetTab = 'classrooms';
+              break;
+            case 'batches':
+              targetTab = 'batches';
+              break;
+            case 'subjects':
+              targetTab = 'subjects';
+              break;
+            case 'faculties':
+              targetTab = 'faculties';
+              break;
+            case 'leaves':
+              targetTab = 'leaves';
+              break;
+            case 'fixed slots':
+              targetTab = 'fixedSlots';
+              break;
+            default:
+              targetTab = 'dashboard';
+          }
+          
+          activateTab(targetTab);
+          closeSidebar();
+        });
+      }
+    });
+  </script>
+  <script src="./js/api-service.js"></script>
+  <script src="./js/ai-dashboard.js"></script>
+  <script src="./js/chatbot.js"></script>
+  <script>
+    // Initialize AI Dashboard for student portal
+    document.addEventListener('DOMContentLoaded', () => {
+      // Chatbot will auto-initialize when the script loads
+      console.log('🚀 Chatbot script loaded on student.html');
+      
+      // Initialize AI Dashboard
+      setTimeout(() => {
+        if (typeof AIDashboard !== 'undefined') {
+          console.log('🚀 Initializing AI Dashboard for student portal...');
+          window.aiDashboard = new AIDashboard();
+          window.aiDashboard.init().catch(error => {
+            console.error('AI Dashboard initialization failed:', error);
+          });
+        } else {
+          console.error('❌ AIDashboard class not found!');
+        }
+      }, 100);
+    });
+  </script>
+</body>
+</html>

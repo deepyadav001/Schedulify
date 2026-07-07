@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Advanced Timetable Scheduler</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./sidebar.css" />
+  <link rel="stylesheet" href="./chatbot.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <style>
+    /* Sidebar layout adjustments for index.html */
+    main.content { 
+      margin-left: 60px; 
+      transition: margin-left 0.3s ease; 
+    }
+    body.sidebar-expanded main.content { 
+      margin-left: 300px; 
+    }
+    /* Ensure hamburger button is visible */
+    #hamburgerBtn { 
+      display: flex; 
+    }
+  </style>
+</head>
+<body class="light-theme">
+<section id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar closed" id="sidebar" aria-label="Main Sidebar Navigation">
+    <h3>Management</h3>
+    <button id="profileBtn" type="button"><span>Profile</span></button>
+    <button id="aiDashboardBtn" type="button"><span>🧠 AI Dashboard</span></button>
+    <button type="button"><span>Classrooms</span></button>
+    <button type="button"><span>Batches</span></button>
+    <button type="button"><span>Subjects</span></button>
+    <button type="button"><span>Faculties</span></button>
+    <button type="button"><span>Leaves</span></button>
+    <button type="button"><span>Fixed Slots</span></button>
+  </aside>
+
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Hamburger Menu Button -->
+  <div id="hamburgerBtn" role="button" aria-label="Toggle menu" aria-expanded="false" tabindex="0">
+    <span></span><span></span><span></span>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="branding"><img src="./image (2).png" alt="Timetable Scheduler" class="image"></div>
+      <nav>
+        <!-- Place this wherever you want the toggle to appear -->
+        <button id="theme-toggle" aria-label="Toggle dark mode">
+          🌙 Dark Mode
+        </button>
+
+        <button class="tab-btn active" data-target="dashboard">Dashboard</button>
+        <button class="tab-btn" data-target="timetables">Timetables</button>
+        <button class="tab-btn" data-target="approvals">Approvals</button>
+        <button class="tab-btn" data-target="reports">Reports</button>
+      </nav>
+    </header>
+
+    <main class="content" role="main" aria-label="Main Timetable Scheduler Content">
+      <section id="dashboard" class="active tab-section">
+        <div class="widgets">
+          <div class="widget">
+            <h3>Faculty Teaching Load</h3>
+            <canvas id="facultyLoadChart" width="250" height="120"></canvas>
+            <small>(By Department)</small>
+          </div>
+          <div class="widget">
+            <h3>Classroom Utilization</h3>
+            <canvas id="classroomUtilChart" width="120" height="120"></canvas>
+            <small>Upto 68%</small>
+          </div>
+        </div>
+
+        <form id="timetableForm">
+          <label for="classes">Classes per Week</label>
+          <input type="number" id="classes" name="classes" min="1" max="7" value="3" required />
+
+          <label for="batch">Batch</label>
+          <select id="batch" name="batch" required>
+            <option value="">Select batch</option>
+            <option value="Batch A">Batch A</option>
+            <option value="Batch B">Batch B</option>
+            <option value="Batch C">Batch C</option>
+          </select>
+
+          <label for="subject">Subject</label>
+          <select id="subject" name="subject" required>
+            <option value="">Select subject</option>
+            <option value="Math">Math</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+          </select>
+
+          <label for="faculty">Faculty</label>
+          <select id="faculty" name="faculty" required>
+            <option value="">Select faculty</option>
+            <option value="Dr. Sharma">Dr. Sharma</option>
+            <option value="Prof. Gupta">Prof. Gupta</option>
+            <option value="Ms. Patel">Ms. Patel</option>
+          </select>
+          <button type="submit" class="submit-btn">Generate Timetable</button>
+        </form>
+      </section>
+
+      <section id="timetables" class="tab-section">
+        <h3>Timetables</h3>
+        <div class="filter-row">
+          <select id="batchFilter" aria-label="Filter by Batch" title="Filter by Batch">
+            <option value="">Filter by Batch</option>
+            <option>Batch A</option>
+            <option>Batch B</option>
+            <option>Batch C</option>
+          </select>
+          <select id="facultyFilter" aria-label="Filter by Faculty" title="Filter by Faculty">
+            <option value="">Filter by Faculty</option>
+            <option>Dr. Sharma</option>
+            <option>Prof. Gupta</option>
+            <option>Ms. Patel</option>
+          </select>
+        </div>
+        <table class="timetable-table" id="timetableTable">
+          <thead>
+            <tr>
+              <th>Batch</th>
+              <th>Subject</th>
+              <th>Faculty</th>
+              <th>Classroom</th>
+              <th>Days/Week</th>
+            </tr>
+          </thead>
+          <tbody id="timetableBody">
+            <!-- Rows inserted here -->
+          </tbody>
+        </table>
+        <div id="noTimetableMessage" class="empty-state">
+          No timetables match the filter criteria.
+        </div>
+      </section>
+
+      <section id="approvals" class="tab-section">
+        <h3>Approvals</h3>
+        <table class="timetable-table" id="approvalTable">
+          <thead>
+            <tr>
+              <th>Timetable Entry</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="approvalBody">
+            <!-- Approval rows will be added here dynamically -->
+          </tbody>
+        </table>
+        <div id="noApprovalMessage" class="empty-state">
+          No timetables awaiting approval.
+        </div>
+      </section>
+
+      <section id="reports" class="tab-section">
+        <h3>Reports</h3>
+        <div class="report-filters">
+          <select id="reportBatchFilter" aria-label="Report filter by Batch" title="Report filter by Batch">
+            <option value="">Filter by Batch</option>
+            <option>Batch A</option>
+            <option>Batch B</option>
+            <option>Batch C</option>
+          </select>
+          <select id="reportFacultyFilter" aria-label="Report filter by Faculty" title="Report filter by Faculty">
+            <option value="">Filter by Faculty</option>
+            <option>Dr. Sharma</option>
+            <option>Prof. Gupta</option>
+            <option>Ms. Patel</option>
+          </select>
+          <input type="date" id="reportDateStart" aria-label="Report start date" title="Report start date" />
+          <input type="date" id="reportDateEnd" aria-label="Report end date" title="Report end date" />
+        </div>
+        <button class="export-btn" id="exportReportBtn">Export Report (CSV)</button>
+        <table class="report-table" id="reportTable">
+          <thead>
+            <tr>
+              <th>Batch</th>
+              <th>Subject</th>
+              <th>Faculty</th>
+              <th>Classroom</th>
+              <th>Days/Week</th>
+              <th>Approval Status</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody">
+            <!-- Report rows dynamically generated -->
+          </tbody>
+        </table>
+        <div id="noReportMessage" class="empty-state">
+          No report data found for selected filters.
+        </div>
+      </section>
+
+      <section id="profile" class="tab-section">
+        <h3>Profile</h3>
+        <div class="widgets">
+          <div class="widget" style="text-align:left">
+            <div style="display:flex; align-items:center; gap:14px; margin-bottom:10px;">
+              <div style="width:52px; height:52px; border-radius:50%; background:#cfe0ff; color:#2b4b7e; display:flex; align-items:center; justify-content:center; font-weight:800;" id="pAvatar">U</div>
+              <div>
+                <div id="pName" style="font-weight:700; font-size:1.1rem; color: var(--primary-color);">User</div>
+                <div id="pRole" style="opacity:0.8;">Role</div>
+              </div>
+            </div>
+            <div style="margin:6px 0;"><strong>User ID:</strong> <span id="pUserId">-</span></div>
+            <div style="margin:6px 0;"><strong>Email:</strong> <span id="pEmail">-</span></div>
+            <div style="display:flex; gap:10px; margin-top:12px;">
+              <button class="approval-btn accept" id="pBackBtn" type="button">Back to Dashboard</button>
+              <button class="approval-btn reject" id="pLogoutBtn" type="button">Log out</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai-dashboard" class="tab-section">
+        <h3>🧠 AI Dashboard</h3>
+        <div class="widgets">
+          <div class="widget">
+            <div class="ai-dashboard-header">
+              <h4>AI-Powered Timetable Management</h4>
+              <div class="ai-actions">
+                <button class="btn btn-primary" onclick="aiDashboard.generateOptimalTimetable()">
+                  <i class="icon-ai">🤖</i> Generate Optimal Timetable
+                </button>
+                <button class="btn btn-secondary" onclick="aiDashboard.autoResolveConflicts()">
+                  <i class="icon-resolve">⚡</i> Auto-Resolve Conflicts
+                </button>
+                <button class="btn btn-success" onclick="aiDashboard.autoOptimize()">
+                  <i class="icon-optimize">🎯</i> Auto-Optimize
+                </button>
+                <button class="btn btn-warning" onclick="testRecommendations()">
+                  🧪 Test Recommendations
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="widget">
+            <h4>📊 AI Insights</h4>
+            <div id="ai-insights" class="ai-insights-container">
+              <div class="loading-placeholder">Loading AI insights...</div>
+            </div>
+          </div>
+          
+          <div class="widget">
+            <h4>💡 AI Recommendations</h4>
+            <div id="ai-recommendations" class="ai-recommendations-container">
+              <div class="loading-placeholder">Loading AI recommendations...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="classrooms" class="tab-section">
+        <h3>Classroom Management</h3>
+        <div class="widgets">
+          <div class="widget">
+            <h4>Add New Classroom</h4>
+            <form id="classroomForm">
+              <input type="text" id="classroomName" placeholder="Classroom Name (e.g., CR101)" required>
+              <input type="number" id="classroomCapacity" placeholder="Capacity" min="1" required>
+              <select id="classroomType" required title="Select classroom type">
+                <option value="">Select Type</option>
+                <option value="lecture">Lecture Hall</option>
+                <option value="lab">Laboratory</option>
+                <option value="seminar">Seminar Room</option>
+              </select>
+              <button type="submit" class="submit-btn">Add Classroom</button>
+            </form>
+          </div>
+        </div>
+        <table class="timetable-table" id="classroomTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Capacity</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="classroomBody">
+            <tr>
+              <td>CR101</td>
+              <td>50</td>
+              <td>Lecture Hall</td>
+              <td><span class="status-label status-approved">Available</span></td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td>CR102</td>
+              <td>30</td>
+              <td>Laboratory</td>
+              <td><span class="status-label status-pending">In Use</span></td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="batches" class="tab-section">
+        <h3>Batch Management</h3>
+        <div class="widgets">
+          <div class="widget">
+            <h4>Add New Batch</h4>
+            <form id="batchForm">
+              <input type="text" id="batchName" placeholder="Batch Name (e.g., Batch A)" required>
+              <input type="number" id="batchYear" placeholder="Year" min="2020" max="2030" required>
+              <select id="batchDepartment" required title="Select department">
+                <option value="">Select Department</option>
+                <option value="computer">Computer Science</option>
+                <option value="electrical">Electrical Engineering</option>
+                <option value="mechanical">Mechanical Engineering</option>
+              </select>
+              <button type="submit" class="submit-btn">Add Batch</button>
+            </form>
+          </div>
+        </div>
+        <table class="timetable-table" id="batchTable">
+          <thead>
+            <tr>
+              <th>Batch Name</th>
+              <th>Year</th>
+              <th>Department</th>
+              <th>Student Count</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="batchBody">
+            <tr>
+              <td>Batch A</td>
+              <td>2024</td>
+              <td>Computer Science</td>
+              <td>45</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td>Batch B</td>
+              <td>2024</td>
+              <td>Electrical Engineering</td>
+              <td>38</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="subjects" class="tab-section">
+        <h3>Subject Management</h3>
+        <div class="widgets">
+          <div class="widget">
+            <h4>Add New Subject</h4>
+            <form id="subjectForm">
+              <input type="text" id="subjectName" placeholder="Subject Name" required>
+              <input type="text" id="subjectCode" placeholder="Subject Code (e.g., CS101)" required>
+              <select id="subjectDepartment" required title="Select department">
+                <option value="">Select Department</option>
+                <option value="computer">Computer Science</option>
+                <option value="electrical">Electrical Engineering</option>
+                <option value="mechanical">Mechanical Engineering</option>
+              </select>
+              <input type="number" id="subjectCredits" placeholder="Credits" min="1" max="6" required>
+              <button type="submit" class="submit-btn">Add Subject</button>
+            </form>
+          </div>
+        </div>
+        <table class="timetable-table" id="subjectTable">
+          <thead>
+            <tr>
+              <th>Subject Name</th>
+              <th>Code</th>
+              <th>Department</th>
+              <th>Credits</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="subjectBody">
+            <tr>
+              <td>Mathematics</td>
+              <td>MATH101</td>
+              <td>Computer Science</td>
+              <td>4</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td>Physics</td>
+              <td>PHY101</td>
+              <td>Computer Science</td>
+              <td>3</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="faculties" class="tab-section">
+        <h3>Faculty Management</h3>
+        <div class="widgets">
+          <div class="widget">
+            <h4>Add New Faculty</h4>
+            <form id="facultyForm">
+              <input type="text" id="facultyName" placeholder="Faculty Name" required>
+              <input type="email" id="facultyEmail" placeholder="Email" required>
+              <select id="facultyDepartment" required title="Select department">
+                <option value="">Select Department</option>
+                <option value="computer">Computer Science</option>
+                <option value="electrical">Electrical Engineering</option>
+                <option value="mechanical">Mechanical Engineering</option>
+              </select>
+              <select id="facultyDesignation" required title="Select designation">
+                <option value="">Select Designation</option>
+                <option value="professor">Professor</option>
+                <option value="associate">Associate Professor</option>
+                <option value="assistant">Assistant Professor</option>
+              </select>
+              <button type="submit" class="submit-btn">Add Faculty</button>
+            </form>
+          </div>
+        </div>
+        <table class="timetable-table" id="facultyTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Department</th>
+              <th>Designation</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="facultyBody">
+            <tr>
+              <td>Dr. Sharma</td>
+              <td>sharma@university.edu</td>
+              <td>Computer Science</td>
+              <td>Professor</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+            <tr>
+              <td>Prof. Gupta</td>
+              <td>gupta@university.edu</td>
+              <td>Computer Science</td>
+              <td>Associate Professor</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="leaves" class="tab-section">
+        <h3>Leave Management</h3>
+        <div class="widgets">
+          <div class="widget">
+            <h4>Apply for Leave</h4>
+            <form id="leaveForm">
+              <select id="leaveFaculty" required title="Select faculty">
+                <option value="">Select Faculty</option>
+                <option value="Dr. Sharma">Dr. Sharma</option>
+                <option value="Prof. Gupta">Prof. Gupta</option>
+                <option value="Ms. Patel">Ms. Patel</option>
+              </select>
+              <input type="date" id="leaveStartDate" required title="Select start date">
+              <input type="date" id="leaveEndDate" required title="Select end date">
+              <select id="leaveType" required title="Select leave type">
+                <option value="">Select Leave Type</option>
+                <option value="sick">Sick Leave</option>
+                <option value="personal">Personal Leave</option>
+                <option value="vacation">Vacation</option>
+              </select>
+              <textarea id="leaveReason" placeholder="Reason for leave" rows="3"></textarea>
+              <button type="submit" class="submit-btn">Apply Leave</button>
+            </form>
+          </div>
+        </div>
+        <table class="timetable-table" id="leaveTable">
+          <thead>
+            <tr>
+              <th>Faculty</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="leaveBody">
+            <tr>
+              <td>Dr. Sharma</td>
+              <td>2024-01-15</td>
+              <td>2024-01-17</td>
+              <td>Sick Leave</td>
+              <td><span class="status-label status-pending">Pending</span></td>
+              <td>
+                <button class="approval-btn accept">Approve</button>
+                <button class="approval-btn reject">Reject</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="fixedSlots" class="tab-section">
+        <h3>Fixed Slots Management</h3>
+        <div class="widgets">
+          <div class="widget">
+            <h4>Add Fixed Slot</h4>
+            <form id="fixedSlotForm">
+              <select id="fixedSlotFaculty" required title="Select faculty">
+                <option value="">Select Faculty</option>
+                <option value="Dr. Sharma">Dr. Sharma</option>
+                <option value="Prof. Gupta">Prof. Gupta</option>
+                <option value="Ms. Patel">Ms. Patel</option>
+              </select>
+              <select id="fixedSlotDay" required title="Select day">
+                <option value="">Select Day</option>
+                <option value="monday">Monday</option>
+                <option value="tuesday">Tuesday</option>
+                <option value="wednesday">Wednesday</option>
+                <option value="thursday">Thursday</option>
+                <option value="friday">Friday</option>
+              </select>
+              <input type="time" id="fixedSlotStartTime" required title="Select start time">
+              <input type="time" id="fixedSlotEndTime" required title="Select end time">
+              <select id="fixedSlotClassroom" required title="Select classroom">
+                <option value="">Select Classroom</option>
+                <option value="CR101">CR101</option>
+                <option value="CR102">CR102</option>
+                <option value="CR103">CR103</option>
+              </select>
+              <button type="submit" class="submit-btn">Add Fixed Slot</button>
+            </form>
+          </div>
+        </div>
+        <table class="timetable-table" id="fixedSlotTable">
+          <thead>
+            <tr>
+              <th>Faculty</th>
+              <th>Day</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>Classroom</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fixedSlotBody">
+            <tr>
+              <td>Dr. Sharma</td>
+              <td>Monday</td>
+              <td>09:00</td>
+              <td>10:00</td>
+              <td>CR101</td>
+              <td>
+                <button class="approval-btn accept">Edit</button>
+                <button class="approval-btn reject">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</section>
+<script src="./js/api-service.js"></script>
+<script src="./js/ai-dashboard.js"></script>
+<script src="./js/chatbot.js"></script>
+<script src="./theme-switcher.js"></script>
+<script>
+  // Chatbot will auto-initialize when the script loads
+  console.log('🚀 Chatbot script loaded on index.html');
+</script>
+<script>  
+  // Tab logic
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  const tabSections = document.querySelectorAll('main section');
+
+  function activateTab(id) {
+    console.log('🔄 Activating tab:', id);
+      tabButtons.forEach(b => b.classList.remove('active'));
+      tabSections.forEach(sec => sec.classList.remove('active'));
+    const targetSection = document.getElementById(id);
+    console.log('🎯 Target section:', targetSection);
+    if (targetSection) {
+      targetSection.classList.add('active');
+      console.log('✅ Tab activated:', id);
+    } else {
+      console.error('❌ Tab not found:', id);
+    }
+  }
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activateTab(btn.dataset.target);
+      btn.classList.add('active');
+    });
+  });
+
+  // Chart Setup
+  let facultyLoadChart, classroomUtilChart;
+  const MAX_WEEKLY_SLOTS = 200;
+  const CHARTS_ENDPOINT = './charts.json'; // Change to your API endpoint
+  let chartsPollHandle = null;
+
+  function updateChartsFromState() {
+    // Faculty Load by Subject: percentage share by subject based on classesPerWeek
+    const totalsBySubject = new Map();
+    let totalClasses = 0;
+    timetableData.forEach(item => {
+      const current = totalsBySubject.get(item.subject) || 0;
+      totalsBySubject.set(item.subject, current + (item.classesPerWeek || 0));
+      totalClasses += (item.classesPerWeek || 0);
+    });
+
+    const labels = totalsBySubject.size > 0 ? Array.from(totalsBySubject.keys()) : ['Math', 'Physics', 'Chemistry', 'Comp Sci', 'English'];
+    const values = totalsBySubject.size > 0
+      ? labels.map(l => totalClasses ? Math.round((totalsBySubject.get(l) || 0) * 100 / totalClasses) : 0)
+      : [55, 70, 30, 60, 50];
+
+    facultyLoadChart.data.labels = labels;
+    facultyLoadChart.data.datasets[0].data = values;
+    facultyLoadChart.update();
+
+    // Classroom Utilization: based on total scheduled classes vs capacity
+    const used = Math.min(MAX_WEEKLY_SLOTS, totalClasses);
+    const usedPercent = Math.round((used * 100) / MAX_WEEKLY_SLOTS);
+    classroomUtilChart.data.datasets[0].data = [usedPercent, 100 - usedPercent];
+    classroomUtilChart.update();
+  }
+
+  // Optional: external realtime hook
+  window.updateCharts = function(payload) {
+    if (payload && payload.subjectLoads) {
+      const labels = Object.keys(payload.subjectLoads);
+      const values = labels.map(k => payload.subjectLoads[k]);
+      facultyLoadChart.data.labels = labels;
+      facultyLoadChart.data.datasets[0].data = values;
+    }
+    if (payload && typeof payload.utilization === 'number') {
+      const u = Math.max(0, Math.min(100, Math.round(payload.utilization)));
+      classroomUtilChart.data.datasets[0].data = [u, 100 - u];
+    }
+    facultyLoadChart.update();
+    classroomUtilChart.update();
+  };
+
+  function startChartsPolling(endpoint, intervalMs) {
+    if (chartsPollHandle) clearInterval(chartsPollHandle);
+    const poll = async () => {
+      try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        window.updateCharts(data);
+      } catch (e) {
+        // Ignore network errors to keep UI smooth
+      }
+    };
+    // initial fetch and then interval
+    poll();
+    chartsPollHandle = setInterval(poll, intervalMs || 10000);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctxFaculty = document.getElementById('facultyLoadChart').getContext('2d');
+    facultyLoadChart = new Chart(ctxFaculty, {
+      type: 'bar',
+      data: {
+        labels: ['Math', 'Physics', 'Chemistry', 'Comp Sci', 'English'],
+        datasets: [{
+          label: 'Load %',
+          data: [55, 70, 30, 60, 50],
+          backgroundColor: '#4078c0',
+          borderRadius: 6,
+        }],
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { stepSize: 25 },
+            grid: { color: '#e0e7f6' }
+          },
+          x: { grid: { display: false } }
+        },
+        plugins: { legend: { display: false }, tooltip: { enabled: true } },
+        animation: { duration: 300, easing: 'easeOutQuart' }
+      }
+    });
+
+    const ctxClassroom = document.getElementById('classroomUtilChart').getContext('2d');
+    classroomUtilChart = new Chart(ctxClassroom, {
+      type: 'doughnut',
+      data: {
+        labels: ['Used', 'Available'],
+        datasets: [{
+          data: [68, 32],
+          backgroundColor: ['rgb(26, 189, 26)', '#dae6f2'],
+          borderWidth: 0,
+        }]
+      },
+      options: {
+        cutout: '75%',
+        responsive: true,
+        plugins: { legend: { display: false }, tooltip: { enabled: true } },
+        animation: { duration: 300, easing: 'easeOutQuart' }
+      }
+    });
+
+    initTimetablesApp();
+    updateChartsFromState();
+    // Start polling (change endpoint to your API). Safe if 404.
+    startChartsPolling(CHARTS_ENDPOINT, 10000);
+
+    // Initialize Profile tab from localStorage
+    (function initProfile(){
+      const raw = localStorage.getItem('currentUser');
+      const user = raw ? JSON.parse(raw) : null;
+      if (user) {
+        const name = user.name || user.id || 'User';
+        document.getElementById('pName').textContent = name;
+        document.getElementById('pRole').textContent = (user.role || 'user').replace(/^./, c => c.toUpperCase());
+        document.getElementById('pUserId').textContent = user.id || '-';
+        document.getElementById('pEmail').textContent = user.email || `${user.id || 'user'}@example.com`;
+        document.getElementById('pAvatar').textContent = (name[0] || 'U').toUpperCase();
+      }
+      document.getElementById('pBackBtn').onclick = () => activateTab('dashboard');
+      document.getElementById('pLogoutBtn').onclick = () => {
+        localStorage.removeItem('currentUser');
+        window.location.href = './login.html';
+      };
+    })();
+  });
+
+  // Data store
+  const timetableData = [];
+  const approvalData = [];
+  let classroomsStore = [];
+  let batchesStore = [];
+  let subjectsStore = [];
+  let facultiesStore = [];
+  let leavesStore = [];
+  let fixedSlotsStore = [];
+
+  // Initialize App logic
+  function initTimetablesApp() {
+    const form = document.getElementById('timetableForm');
+    const timetableBody = document.getElementById('timetableBody');
+    const approvalBody = document.getElementById('approvalBody');
+    const batchFilter = document.getElementById('batchFilter');
+    const facultyFilter = document.getElementById('facultyFilter');
+    const noTimetableMessage = document.getElementById('noTimetableMessage');
+    const noApprovalMessage = document.getElementById('noApprovalMessage');
+    const reportBatchFilter = document.getElementById('reportBatchFilter');
+    const reportFacultyFilter = document.getElementById('reportFacultyFilter');
+    const reportDateStart = document.getElementById('reportDateStart');
+    const reportDateEnd = document.getElementById('reportDateEnd');
+    const reportBody = document.getElementById('reportBody');
+    const noReportMessage = document.getElementById('noReportMessage');
+    const exportReportBtn = document.getElementById('exportReportBtn');
+
+    // Render Timetable Rows
+    function renderTimetables() {
+      timetableBody.innerHTML = '';
+      let filtered = timetableData.filter(item => {
+        const batchMatch = batchFilter.value === '' || item.batch === batchFilter.value;
+        const facultyMatch = facultyFilter.value === '' || item.faculty === facultyFilter.value;
+        return batchMatch && facultyMatch;
+      });
+      if(filtered.length === 0) {
+        noTimetableMessage.style.display = 'block';
+        return;
+      }
+      noTimetableMessage.style.display = 'none';
+      filtered.forEach(({batch, subject, faculty, classroom, classesPerWeek}) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${batch}</td>
+          <td>${subject}</td>
+          <td>${faculty}</td>
+          <td>${classroom}</td>
+          <td>${classesPerWeek}</td>`;
+        timetableBody.appendChild(tr);
+      });
+    }
+
+    // Render Approval Rows
+    function renderApprovals() {
+      approvalBody.innerHTML = '';
+      let pending = approvalData.filter(item => item.status === 'Pending');
+      if(pending.length === 0) {
+        noApprovalMessage.style.display = 'block';
+        return;
+      }
+      noApprovalMessage.style.display = 'none';
+      pending.forEach((item) => {
+        const originalIndex = approvalData.indexOf(item);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            ${item.batch} - ${item.subject} by ${item.faculty} (${item.classroom})
+          </td>
+          <td><span class="status-label status-pending">${item.status}</span></td>
+          <td>
+            <button class="approval-btn accept" data-index="${originalIndex}">Accept</button>
+            <button class="approval-btn reject" data-index="${originalIndex}">Reject</button>
+          </td>`;
+        approvalBody.appendChild(tr);
+      });
+
+      // Bind Accept/Reject buttons
+      approvalBody.querySelectorAll('.approval-btn.accept').forEach(button => {
+        button.onclick = () => {
+          const i = +button.dataset.index;
+          approvalData[i].status = 'Approved';
+          renderApprovals();
+          renderReports();
+        };
+      });
+      approvalBody.querySelectorAll('.approval-btn.reject').forEach(button => {
+        button.onclick = () => {
+          const i = +button.dataset.index;
+          approvalData[i].status = 'Rejected';
+          renderApprovals();
+          renderReports();
+        };
+      });
+    }
+
+    // Render Report Rows
+    function renderReports() {
+      reportBody.innerHTML = '';
+      let filtered = approvalData.filter(item => {
+        if(reportBatchFilter.value && item.batch !== reportBatchFilter.value) return false;
+        if(reportFacultyFilter.value && item.faculty !== reportFacultyFilter.value) return false;
+        if(reportDateStart.value) {
+          let d = new Date(item.date);
+          if(d < new Date(reportDateStart.value)) return false;
+        }
+        if(reportDateEnd.value) {
+          let d = new Date(item.date);
+          if(d > new Date(reportDateEnd.value)) return false;
+        }
+        return true;
+      });
+      if(filtered.length === 0) {
+        noReportMessage.style.display = 'block';
+        return;
+      }
+      noReportMessage.style.display = 'none';
+      filtered.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.batch}</td>
+          <td>${item.subject}</td>
+          <td>${item.faculty}</td>
+          <td>${item.classroom}</td>
+          <td>${item.classesPerWeek}</td>
+          <td><span class="status-label ${
+            item.status === 'Approved' ? 'status-approved' :
+            item.status === 'Rejected' ? 'status-rejected' : 'status-pending'
+          }">${item.status}</span></td>`;
+        reportBody.appendChild(tr);
+      });
+    }
+
+    // Export reports to CSV
+    function exportCSV() {
+      let rows = [['Batch', 'Subject', 'Faculty', 'Classroom', 'Days/Week', 'Status']];
+      approvalData.forEach(item => {
+        rows.push([
+          item.batch, item.subject, item.faculty,
+          item.classroom, item.classesPerWeek, item.status
+        ]);
+      });
+      let csvContent = "data:text/csv;charset=utf-8,"
+        + rows.map(e => e.join(",")).join("\n");
+      let encodedUri = encodeURI(csvContent);
+      let link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "timetable_report.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Form submission
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const obj = {
+        batch: form.batch.value,
+        subject: form.subject.value,
+        faculty: form.faculty.value,
+        classroom: 'CR' + Math.floor(Math.random() * 200 + 100),
+        classesPerWeek: +form.classes.value,
+        status: 'Pending',
+        date: new Date().toISOString().split('T')[0],
+      };
+      timetableData.push(obj);
+      approvalData.push(obj);
+
+      // Update charts from current app state
+      updateChartsFromState();
+
+      renderTimetables();
+      renderApprovals();
+      renderReports();
+
+      // Switch to Timetables tab for user feedback
+      document.querySelector('.tab-btn[data-target="timetables"]').click();
+
+      form.reset();
+    };
+
+    batchFilter.onchange = () => { renderTimetables(); };
+    facultyFilter.onchange = () => { renderTimetables(); };
+
+    reportBatchFilter.onchange = renderReports;
+    reportFacultyFilter.onchange = renderReports;
+    reportDateStart.onchange = renderReports;
+    reportDateEnd.onchange = renderReports;
+
+    exportReportBtn.onclick = exportCSV;
+
+    // Initial render empty states
+    renderTimetables();
+    renderApprovals();
+    renderReports();
+  }
+
+  // Sidebar functionality
+  const sidebar = document.getElementById('sidebar');
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const overlay = document.getElementById('overlay');
+  const profileBtn = document.getElementById('profileBtn');
+
+  function openSidebar() {
+    sidebar.classList.remove('closed');
+    sidebar.classList.add('open', 'expanded');
+    hamburgerBtn.classList.add('active');
+    hamburgerBtn.setAttribute('aria-expanded', 'true');
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('sidebar-expanded');
+    sidebar.focus();
+  }
+
+  function closeSidebar() {
+    sidebar.classList.add('closed');
+    sidebar.classList.remove('open', 'expanded');
+    hamburgerBtn.classList.remove('active');
+    hamburgerBtn.setAttribute('aria-expanded', 'false');
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+    document.body.classList.remove('sidebar-expanded');
+  }
+
+  function toggleSidebar() {
+    if (sidebar.classList.contains('open')) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+  }
+
+  hamburgerBtn.addEventListener('click', toggleSidebar);
+  overlay.addEventListener('click', closeSidebar);
+
+  // Close sidebar on Escape key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+      closeSidebar();
+    }
+  });
+
+  // Auto-open sidebar on desktop
+  window.addEventListener('load', () => {
+    // Keep sidebar closed initially like student.html
+    sidebar.classList.add('closed');
+    document.body.classList.remove('sidebar-expanded');
+  });
+
+  // Profile button: switch to profile tab
+  profileBtn.addEventListener('click', () => {
+    activateTab('profile');
+    closeSidebar();
+  });
+
+  // AI Dashboard button: switch to AI dashboard tab
+  const aiDashboardBtn = document.getElementById('aiDashboardBtn');
+  if (aiDashboardBtn) {
+    aiDashboardBtn.addEventListener('click', () => {
+      console.log('🧠 AI Dashboard button clicked');
+      activateTab('ai-dashboard');
+      closeSidebar();
+    });
+  } else {
+    console.error('❌ AI Dashboard button not found!');
+  }
+
+  // Add event listeners for all sidebar buttons
+  const sidebarButtons = document.querySelectorAll('aside button');
+  sidebarButtons.forEach(button => {
+    if (button.id !== 'profileBtn' && button.id !== 'aiDashboardBtn') {
+      button.addEventListener('click', () => {
+        const buttonText = button.querySelector('span').textContent.toLowerCase();
+        let targetTab = '';
+        
+        // Map button text to tab targets
+        switch(buttonText) {
+          case 'classrooms':
+            targetTab = 'classrooms';
+            break;
+          case 'batches':
+            targetTab = 'batches';
+            break;
+          case 'subjects':
+            targetTab = 'subjects';
+            break;
+          case 'faculties':
+            targetTab = 'faculties';
+            break;
+          case 'leaves':
+            targetTab = 'leaves';
+            break;
+          case 'fixed slots':
+            targetTab = 'fixedSlots';
+            break;
+          default:
+            targetTab = 'dashboard';
+        }
+        
+        activateTab(targetTab);
+        closeSidebar();
+      });
+    }
+  });
+
+  // Functions to update your store and UI appropriately
+  function updateDataStore(entity, data) {
+    // Assuming you have global data variables for these entities
+    switch(entity) {
+      case 'classrooms':
+        classroomsStore = data;
+        break;
+      case 'batches':
+        batchesStore = data;
+        break;
+      case 'subjects':
+        subjectsStore = data;
+        break;
+      case 'faculties':
+        facultiesStore = data;
+        break;
+      case 'leaves':
+        leavesStore = data;
+        break;
+      case 'fixedSlots':
+        fixedSlotsStore = data;
+        break;
+    }
+  }
+
+  function refreshUIComponents(entity) {
+    // Example: refresh dropdowns, timetable forms, etc., to reflect updated data
+    if(entity === 'faculties') {
+      populateFacultyDropdown();
+    }
+    if(entity === 'classrooms') {
+      populateClassroomDropdown();
+    }
+    // Implement similar UI refresh functions for each entity as needed
+  }
+
+  function populateFacultyDropdown() {
+    const facultySelects = document.querySelectorAll('select[name="faculty"]');
+    facultySelects.forEach(select => {
+      select.innerHTML = '<option value="">Select faculty</option>';
+      facultiesStore.forEach(f => {
+        const option = document.createElement('option');
+        option.value = f.name;
+        option.textContent = f.name;
+        select.appendChild(option);
+      });
+    });
+  }
+
+  function populateClassroomDropdown() {
+    const classroomSelects = document.querySelectorAll('select[name="classroom"]');
+    if (classroomSelects.length === 0 || !Array.isArray(classroomsStore)) return;
+    classroomSelects.forEach(select => {
+      select.innerHTML = '<option value="">Select classroom</option>';
+      classroomsStore.forEach(r => {
+        const option = document.createElement('option');
+        option.value = r.name;
+        option.textContent = r.name;
+        select.appendChild(option);
+      });
+    });
+  }
+
+    // Management Forms Functionality
+    function initManagementForms() {
+      // Classroom form
+      const classroomForm = document.getElementById('classroomForm');
+      if (classroomForm) {
+        classroomForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('classroomName').value;
+          const capacity = document.getElementById('classroomCapacity').value;
+          const type = document.getElementById('classroomType').value;
+          
+          // Add to table
+          const tbody = document.getElementById('classroomBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${name}</td>
+            <td>${capacity}</td>
+            <td>${type.charAt(0).toUpperCase() + type.slice(1)}</td>
+            <td><span class="status-label status-approved">Available</span></td>
+            <td>
+              <button class="approval-btn accept">Edit</button>
+              <button class="approval-btn reject">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          classroomForm.reset();
+          alert('Classroom added successfully!');
+        });
+      }
+
+      // Batch form
+      const batchForm = document.getElementById('batchForm');
+      if (batchForm) {
+        batchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('batchName').value;
+          const year = document.getElementById('batchYear').value;
+          const department = document.getElementById('batchDepartment').value;
+          
+          const tbody = document.getElementById('batchBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${name}</td>
+            <td>${year}</td>
+            <td>${department.charAt(0).toUpperCase() + department.slice(1)}</td>
+            <td>${Math.floor(Math.random() * 50) + 20}</td>
+            <td>
+              <button class="approval-btn accept">Edit</button>
+              <button class="approval-btn reject">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          batchForm.reset();
+          alert('Batch added successfully!');
+        });
+      }
+
+      // Subject form
+      const subjectForm = document.getElementById('subjectForm');
+      if (subjectForm) {
+        subjectForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('subjectName').value;
+          const code = document.getElementById('subjectCode').value;
+          const department = document.getElementById('subjectDepartment').value;
+          const credits = document.getElementById('subjectCredits').value;
+          
+          const tbody = document.getElementById('subjectBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${name}</td>
+            <td>${code}</td>
+            <td>${department.charAt(0).toUpperCase() + department.slice(1)}</td>
+            <td>${credits}</td>
+            <td>
+              <button class="approval-btn accept">Edit</button>
+              <button class="approval-btn reject">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          subjectForm.reset();
+          alert('Subject added successfully!');
+        });
+      }
+
+      // Faculty form
+      const facultyForm = document.getElementById('facultyForm');
+      if (facultyForm) {
+        facultyForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('facultyName').value;
+          const email = document.getElementById('facultyEmail').value;
+          const department = document.getElementById('facultyDepartment').value;
+          const designation = document.getElementById('facultyDesignation').value;
+          
+          const tbody = document.getElementById('facultyBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${name}</td>
+            <td>${email}</td>
+            <td>${department.charAt(0).toUpperCase() + department.slice(1)}</td>
+            <td>${designation.charAt(0).toUpperCase() + designation.slice(1)}</td>
+            <td>
+              <button class="approval-btn accept">Edit</button>
+              <button class="approval-btn reject">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          facultyForm.reset();
+          alert('Faculty added successfully!');
+        });
+      }
+
+      // Leave form
+      const leaveForm = document.getElementById('leaveForm');
+      if (leaveForm) {
+        leaveForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const faculty = document.getElementById('leaveFaculty').value;
+          const startDate = document.getElementById('leaveStartDate').value;
+          const endDate = document.getElementById('leaveEndDate').value;
+          const type = document.getElementById('leaveType').value;
+          const reason = document.getElementById('leaveReason').value;
+          
+          const tbody = document.getElementById('leaveBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${faculty}</td>
+            <td>${startDate}</td>
+            <td>${endDate}</td>
+            <td>${type.charAt(0).toUpperCase() + type.slice(1)}</td>
+            <td><span class="status-label status-pending">Pending</span></td>
+            <td>
+              <button class="approval-btn accept">Approve</button>
+              <button class="approval-btn reject">Reject</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          leaveForm.reset();
+          alert('Leave application submitted successfully!');
+        });
+      }
+
+      // Fixed Slot form
+      const fixedSlotForm = document.getElementById('fixedSlotForm');
+      if (fixedSlotForm) {
+        fixedSlotForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const faculty = document.getElementById('fixedSlotFaculty').value;
+          const day = document.getElementById('fixedSlotDay').value;
+          const startTime = document.getElementById('fixedSlotStartTime').value;
+          const endTime = document.getElementById('fixedSlotEndTime').value;
+          const classroom = document.getElementById('fixedSlotClassroom').value;
+          
+          const tbody = document.getElementById('fixedSlotBody');
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${faculty}</td>
+            <td>${day.charAt(0).toUpperCase() + day.slice(1)}</td>
+            <td>${startTime}</td>
+            <td>${endTime}</td>
+            <td>${classroom}</td>
+            <td>
+              <button class="approval-btn accept">Edit</button>
+              <button class="approval-btn reject">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+          fixedSlotForm.reset();
+          alert('Fixed slot added successfully!');
+        });
+      }
+    }
+
+    // Initialize management forms when DOM is loaded
+    document.addEventListener('DOMContentLoaded', () => {
+      initManagementForms();
+      
+      // Initialize AI Dashboard after a short delay to ensure DOM is ready
+      setTimeout(() => {
+        if (typeof AIDashboard !== 'undefined') {
+          console.log('🚀 Initializing AI Dashboard...');
+          window.aiDashboard = new AIDashboard();
+          window.aiDashboard.init().catch(error => {
+            console.error('AI Dashboard initialization failed:', error);
+          });
+        } else {
+          console.error('❌ AIDashboard class not found!');
+        }
+      }, 100);
+    });
+
+    // Cleanup polling on unload
+    window.addEventListener('beforeunload', () => {
+      if (chartsPollHandle) clearInterval(chartsPollHandle);
+    });
+
+    // Test function for AI recommendations
+    function testRecommendations() {
+      console.log('🧪 Testing AI recommendations...');
+      const container = document.getElementById('ai-recommendations');
+      console.log('📦 Container:', container);
+      console.log('📦 Container HTML:', container.innerHTML);
+      
+      if (window.aiDashboard) {
+        console.log('📊 AI Dashboard instance:', window.aiDashboard);
+        console.log('📊 Recommendations:', window.aiDashboard.recommendations);
+        window.aiDashboard.renderRecommendations();
+      } else {
+        console.error('❌ AI Dashboard not available');
+      }
+  }
+
+</script>
+</body>
+</html>
